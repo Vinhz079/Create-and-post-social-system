@@ -27,7 +27,7 @@ npm install
 This project uses PostgreSQL with Prisma.
 
 1. Make sure you have a PostgreSQL database set up.
-2. Update your `apps/web/.env` file with your PostgreSQL connection details.
+2. Update your `apps/web/.env` file with your PostgreSQL connection details and API connection (Late).
 
 3. Apply the schema to your database:
 
