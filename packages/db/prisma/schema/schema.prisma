@@ -1,0 +1,389 @@
+/// <reference path="./auth.prisma" />
+
+generator client {
+  provider      = "prisma-client"
+  output        = "../generated"
+  moduleFormat  = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  ENDED
+  CANCEL_AT_PERIOD_END
+  PAST_DUE
+}
+
+enum EndReason {
+  USER_CANCEL
+  PAYMENT_FAILED
+  ADMIN_TERMINATED
+}
+
+enum SubscriptionChangeType {
+  CREATED     // đăng ký mới
+  UPGRADED    // nâng cấp
+  DOWNGRADED  // hạ cấp
+  RENEWED     // gia hạn cùng plan
+  CANCELED    // user cancel
+  EXPIRED     // hết hạn
+  PAYMENT_FAILED // do thanh toán lỗi
+  ADMIN_CHANGED  // admin chỉnh tay
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum LimitInterval {
+  DAY
+  MONTH
+  YEAR
+  TOTAL
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  THREADS
+  TIKTOK
+  TWITTER
+  YOUTUBE
+  LINKEDIN
+}
+
+enum PostMethod {
+  NOW
+  SCHEDULE
+  QUEUE
+}
+
+enum PostPlatformStatus {
+  ACTIVE
+  REMOVED
+}
+
+enum PostStatus{
+  DRAFT
+  ACTIVE
+  PUBLISHED
+  FAILED
+}
+
+// =======================
+// PLAN (Các gói hiện có)
+// =======================
+model Plan {
+  id            String        @id @default(cuid())
+  code          String        @unique
+  name          String
+  description   String?       @db.Text
+  price         Int
+  billingCycle  BillingCycle
+  isActive      Boolean       @default(true)
+  trialDays     Int           @default(0)
+  
+  createdAt     DateTime      @default(now())
+
+  subscriptions         Subscription[]
+  planFeatures          PlanFeature[]
+  subscriptionHistories SubscriptionHistory[]
+
+  @@map("plans")
+}
+
+// =======================
+// FEATURES (Tất cả tính năng có thể mở khóa)
+// =======================
+model Feature {
+  id            String        @id @default(cuid())
+  code          String        @unique
+  name          String
+  description   String?       @db.Text
+  isMetered     Boolean       @default(false)
+  unit          String?
+
+  isActive      Boolean  @default(true)
+
+  createdAt     DateTime      @default(now())
+
+  planFeatures          PlanFeature[]
+  usages                FeatureUsage[]
+  subscriptionUsageCaches SubscriptionUsageCache[]
+
+  @@map("features")
+}
+
+// =======================
+// PLAN_FEATURES
+// =======================
+model PlanFeature {
+  planId        String
+  featureId     String
+  limitValue    Int?
+  limitInterval LimitInterval?
+  isVisible     Boolean       @default(true)
+  sortOrder     Int           @default(0)
+
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@id([planId, featureId])
+  @@index([featureId])
+
+  @@map("plan_features")
+}
+
+// =======================
+// SUBSCRIPTION
+// =======================
+model Subscription {
+  id                  String              @id @default(cuid())
+  userId              String
+  planId              String
+  status              SubscriptionStatus
+  endReason           EndReason?
+  startedAt           DateTime
+  endedAt             DateTime?
+  currentPeriodStart  DateTime
+  currentPeriodEnd    DateTime
+  createdAt           DateTime            @default(now())
+
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan          Plan                    @relation(fields: [planId], references: [id])
+  payments      Payment[]
+  histories     SubscriptionHistory[]
+  usageCaches   SubscriptionUsageCache[]
+
+  @@index([userId])
+  @@index([planId])
+
+  @@map("subscriptions")
+}
+
+model SubscriptionHistory {
+  id                String                  @id @default(cuid())
+  subscriptionId    String
+  userId            String
+  planId            String
+  startedAt         DateTime
+  endedAt           DateTime?
+  changeType        SubscriptionChangeType
+  endReason         EndReason?
+  relatedPaymentId  String?
+  createdAt         DateTime                @default(now())
+
+  subscription  Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan          Plan          @relation(fields: [planId], references: [id])
+  payment       Payment?      @relation(fields: [relatedPaymentId], references: [id])
+
+  @@index([userId])
+  @@index([subscriptionId])
+  @@index([planId])
+  @@index([startedAt])
+
+  @@map("subscription_histories")
+}
+
+// =======================
+// PAYMENT
+// =======================
+model Payment {
+  id              String      @id @default(cuid())
+  userId          String
+  subscriptionId  String?
+  amount          Int
+  currency        String
+  provider        String
+  providerRef     String
+  status          String
+  createdAt       DateTime    @default(now())
+
+  user              User                  @relation(fields: [userId], references: [id])
+  subscription      Subscription?         @relation(fields: [subscriptionId], references: [id])
+  subscriptionHistories SubscriptionHistory[]
+
+  @@index([userId])
+  @@index([subscriptionId])
+
+  @@map("payments")
+}
+
+// =======================
+// FEATURE_USAGES
+// =======================
+model FeatureUsage {
+  id          String        @id @default(cuid())
+  userId      String
+  featureId   String
+  periodStart DateTime
+  periodEnd   DateTime
+  periodType  LimitInterval
+  usageCount  Int           @default(0)
+  lastUpdatedAt DateTime    @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, featureId, periodStart, periodType])
+  @@index([userId, featureId, periodStart])
+
+  @@map("feature_usages")
+}
+
+model SubscriptionUsageCache {
+  id            String        @id @default(cuid())
+  subscriptionId String
+  featureId     String
+  periodStart   DateTime
+  periodType    LimitInterval
+  usageCount    Int           @default(0)
+  limitValue    Int?
+  updatedAt     DateTime      @updatedAt
+
+  subscription  Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  feature       Feature       @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, featureId, periodStart, periodType])
+  @@index([subscriptionId])
+
+  @@map("subscription_usage_caches")
+}
+
+// =======================
+// POST & RELATED
+// =======================
+model Post {
+  id              String        @id @default(cuid())
+  userId          String
+  originalContent String        @db.Text
+  status          PostStatus @default(DRAFT)
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platforms       PostPlatform[]
+  publishedPosts  PostPublished[]
+  mediaItems      MediaItem[]
+
+  @@index([userId])
+
+  @@map("posts")
+}
+
+model PostPlatform {
+  id              String        @id @default(cuid())
+  userId          String
+  postId          String
+  platform        SocialPlatform
+  platformContent String        @db.Text
+  status          PostPlatformStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post            Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  mediaItems      MediaItem[]
+
+  @@index([userId])
+  @@unique([postId, platform])
+
+  @@map("post_platforms")
+}
+
+model PostPublished {
+  id                        String        @id @default(cuid())
+  userId                    String
+  postId                    String
+  platformPublishedContent  String       @db.Text
+
+  providerName              String
+  providerPostId            String?
+
+  platform                  SocialPlatform
+  platformUserName          String?
+  platformUserId            String?
+  platformUserUrl           String?
+
+  timezone                  String?   
+  postMethod                PostMethod
+  scheduledFor              DateTime?
+  platformPublishedAt       DateTime?
+  status                    String        @default("processing")
+  
+  providerReturnedContent   String? @db.Text
+  providerErrorCategory     String?
+  providerErrorMessage      String?       @db.Text
+  providerErrorSource       String?
+  providerPublishAttempts   Int           @default(0)
+  
+  platformPostUrl           String?
+
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post  Post  @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([postId])
+  @@index([providerPostId])
+  @@index([platform, status])
+
+  @@map("post_published")
+}
+
+model MediaItem {
+  id              String        @id @default(cuid())
+  postId          String?
+  postPlatformId  String?
+  type            String
+  url             String
+  order           Int
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  post          Post?         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  postPlatform  PostPlatform? @relation(fields: [postPlatformId], references: [id], onDelete: Cascade)
+
+  @@index([postId, order])
+  @@index([postPlatformId, order])
+
+  @@map("media_items")
+}
+
+// =======================
+// WEBHOOK_LOG & AUDIT_LOG
+// =======================
+model WebhookLog {
+  id          String   @id
+  source      String
+  eventType   String?
+  eventId     String?
+  objectId    String?
+  userId      String?
+  postId      String?
+  payload     Json
+  status      String?
+  receivedAt  DateTime
+  processedAt DateTime?
+
+  @@map("webhook_logs")
+}
+
+model AuditLog {
+  id        String   @id
+  userId    String
+  action    String
+  metadata  Json?
+  createdAt DateTime
+
+  @@map("audit_logs")
+}

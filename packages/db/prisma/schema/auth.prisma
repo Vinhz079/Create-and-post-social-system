@@ -1,0 +1,120 @@
+enum UserRole {
+USER
+ADMIN
+SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum ProviderType {
+  LATE
+}
+
+
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          UserRole @default(USER)
+
+  language          String   @default("vi")
+  timezone          String   @default("Asia/Ho_Chi_Minh")
+
+  status            UserStatus @default(ACTIVE)
+
+  lastLoginAt       DateTime?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt // Cập nhật về thông tin tài khoản
+  
+  sessions      Session[]
+  accounts      Account[]
+  subscriptions Subscription[]
+  providerAccounts ProviderAccount[]
+  subscriptionHistories SubscriptionHistory[]
+  payments             Payment[]
+  featureUsages        FeatureUsage[]
+  posts                Post[]
+  postPlatforms        PostPlatform[]
+  postPublished        PostPublished[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model ProviderAccount {
+  id            String   @id @default(cuid())
+  userId        String
+
+  provider      ProviderType @default(LATE) // LATE | BUFFER | META
+  providerUserId String
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user          User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])	
+  @@map("provider_account")
+
+}
+
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+

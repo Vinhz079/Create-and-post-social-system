@@ -1,0 +1,72 @@
+Tạo 1 plan: tạo các tính năng -> tạo plan -> chọn các tính năng của plan đó (feature) -> set giới hạn (tạo  mới feature plan)
+
+Xem 2 vid trong lark
+Set check role khi đăng nhập admin, chặn tài khoản bị ban
+
+Trang đăng nhập (Kêt nối giữa các biểu tượng nền tảng trong không gian như web cộng trừ, form login magicui) -> trang chủ -> admin (các gói, lịch sử, sơ đồ)-> ql giá cả -> trang giá -> thanh toán
+
+
+Thêm link profile người dùng trong csdl 
+
+Đợi test:
+
+
+
+Các trang:
+Trang chủ: Header: price, sign in | Giới thiệu chung, Các tính năng ưu việt | Footer
+Trang quản lý trạng thái các bài viết, link bài 
+Trang tạo ngăn xếp
+
+Thanh nav:
+Editor: post-manual
+:post-manager
+
+Đăng 1 bài viết: 
+Lưu post, platform post tương ứng với nội dung, media custom; 
+Lưu ảnh theo nguyên tắc luôn lưu ảnh mặc định và của instagram, các nền tảng còn lại có chỉnh sửa thì mới lưu lại 
+lưu publish post từ API 
+
+tạo nội dung, media -> (Lưu bản gốc) chọn nền tảng và sinh ra preview tương ứng với các nền tảng đã chọn để người dùng chỉnh sửa -> (Lưu bản gốc)(Lưu bản custom) đăng (Lưu bản trả vể)
+Nên lưu ảnh gốc, flatform không và lưu ntn
+
+Người dùng đăng nhập tạo tk -> (xác thực mail) -> gọi API late tạo 1 profile -> Lấy late_profile_id gán vào csdl -> 
+
+
+
+
+tạo nội dung
+Kết nối
+Đăng bài
+Xem trước & Crop ảnh ( Với ig tạo vấn đề đăng ảnh k chuẩn scale lộ viền và bán giải pháp tạo ảnh phù hợp(tạo lại ảnh hoặc mở rộng scale tương ứng))
+
+
+
+
+Bug sửa khi hoàn thiện (tránh thêm phần sau dính phần này):
+
+Giao diện đăng bài:
+Đăng bài hiện đang lưu link /temp, cần chỉnh sửa để lưu link /media như trong save để lưu lâu dài
+Cập nhật post.status khi đăng bài để sumary: mới tạo là draft, chọn nền tảng thì active, đăng thì published, lỗi thì failed
+Xóa bài viết
+Khi người dùng reuse 1 bài đăng thì bài đăng đó được update hay tạo mới trong csdl
+Xử lý và cảnh báo người dùng về hình ảnh đã hết hạn khi: hiển thị ở preview (Lỗi ở preview ig): check link ảnh nếu k tải xuống đc thì removed ig, hiện ở list
+Thanh tìm kiếm
+sort bài theo các tiêu chí: ngày đăng,vv
+Ảnh tải lên bị lộn xộn không chỉnh được thứ tự
+Tiktok quá dài sẽ hiện chèn lên nội dung ở tab preview
+render avt và username
+Thêm các tương tác trong preview: tim có sẵn tim,...
+Đổi màu bg của ig thành màu da hoặc hồng cam pastel
+Trang đăng bài khá là lag
+Đăng nhập mới vào được một số trang bên trong 
+
+Admin:
+Có nên xóa ảnh k vì ảnh chỉ lưu khi published mà published thì nó tồn tại cả trên mxh
+Phần cần làm khi gần xong:
+(xác thực mail)
+Cron job:
+Hết hạn subcription
+Sau 1 tháng soft delete ảnh
+Retry
+Timeout
+💖

@@ -1,0 +1,24 @@
+{
+  "name": "@Create-and-manager-content-system/auth",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {},
+  "dependencies": {
+    "@Create-and-manager-content-system/db": "*",
+    "@Create-and-manager-content-system/env": "*",
+    "better-auth": "^1.4.9",
+    "dotenv": "^17.2.2",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@Create-and-manager-content-system/config": "*",
+    "typescript": "^5"
+  }
+}

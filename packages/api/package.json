@@ -1,0 +1,27 @@
+{
+  "name": "@Create-and-manager-content-system/api",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {},
+  "dependencies": {
+    "@Create-and-manager-content-system/auth": "*",
+    "@Create-and-manager-content-system/db": "*",
+    "@Create-and-manager-content-system/env": "*",
+    "@trpc/client": "^11.7.2",
+    "@trpc/server": "^11.7.2",
+    "dotenv": "^17.2.2",
+    "next": "^16.1.1",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@Create-and-manager-content-system/config": "*",
+    "typescript": "^5"
+  }
+}
